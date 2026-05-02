@@ -1,0 +1,182 @@
+//pom.xml
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.klef.fsad</groupId>
+    <artifactId>LibraryHibernate</artifactId>
+    <version>1.0</version>
+
+    <dependencies>
+        <!-- Hibernate -->
+        <dependency>
+            <groupId>org.hibernate</groupId>
+            <artifactId>hibernate-core</artifactId>
+            <version>5.6.15.Final</version>
+        </dependency>
+
+        <!-- MySQL -->
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <version>8.0.33</version>
+        </dependency>
+
+        <!-- JPA -->
+        <dependency>
+            <groupId>javax.persistence</groupId>
+            <artifactId>javax.persistence-api</artifactId>
+            <version>2.2</version>
+        </dependency>
+    </dependencies>
+</project>
+
+
+//hibernate.cfg.xml
+<!DOCTYPE hibernate-configuration PUBLIC
+"-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+"http://hibernate.sourceforge.net/hibernate-configuration-3.0.dtd">
+
+<hibernate-configuration>
+ <session-factory>
+
+  <property name="hibernate.connection.driver_class">com.mysql.cj.jdbc.Driver</property>
+  <property name="hibernate.connection.url">jdbc:mysql://localhost:3306/fsadendexam</property>
+  <property name="hibernate.connection.username">root</property>
+  <property name="hibernate.connection.password">root</property>
+
+  <property name="hibernate.dialect">org.hibernate.dialect.MySQL8Dialect</property>
+  <property name="hibernate.hbm2ddl.auto">update</property>
+  <property name="hibernate.show_sql">true</property>
+
+  <mapping class="com.klef.fsad.exam.Library"/>
+
+ </session-factory>
+</hibernate-configuration>
+
+
+//entity class
+package com.klef.fsad.exam;
+
+import javax.persistence.*;
+import java.util.Date;
+
+@Entity
+@Table(name = "library")
+public class Library
+{
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+
+    private String name;
+    private String description;
+
+    @Temporal(TemporalType.DATE)
+    private Date date;
+
+    private String status;
+
+    // Constructors
+    public Library() {}
+
+    public Library(String name, String description, Date date, String status)
+    {
+        this.name = name;
+        this.description = description;
+        this.date = date;
+        this.status = status;
+    }
+
+    // Getters & Setters
+    public int getId() { return id; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+
+    public Date getDate() { return date; }
+    public void setDate(Date date) { this.date = date; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+}
+
+
+//clientdemo class
+package com.klef.fsad.exam;
+
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
+import org.hibernate.cfg.Configuration;
+
+import java.util.Date;
+import java.util.Scanner;
+
+public class ClientDemo
+{
+    public static void main(String[] args)
+    {
+        SessionFactory sf = new Configuration().configure().buildSessionFactory();
+        Session session = sf.openSession();
+        Transaction tx;
+
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("1. Insert Record");
+        System.out.println("2. Delete Record");
+        System.out.print("Enter Choice: ");
+        int choice = sc.nextInt();
+
+        switch(choice)
+        {
+            case 1:
+                sc.nextLine(); // clear buffer
+
+                System.out.print("Enter Name: ");
+                String name = sc.nextLine();
+
+                System.out.print("Enter Description: ");
+                String desc = sc.nextLine();
+
+                System.out.print("Enter Status: ");
+                String status = sc.nextLine();
+
+                Library lib = new Library(name, desc, new Date(), status);
+
+                tx = session.beginTransaction();
+                session.save(lib);
+                tx.commit();
+
+                System.out.println("Inserted Successfully! Generated ID: " + lib.getId());
+                break;
+
+            case 2:
+                System.out.print("Enter ID to Delete: ");
+                int id = sc.nextInt();
+
+                tx = session.beginTransaction();
+                Library l = session.get(Library.class, id);
+
+                if(l != null)
+                {
+                    session.delete(l);
+                    System.out.println("Deleted Successfully!");
+                }
+                else
+                {
+                    System.out.println("Record Not Found!");
+                }
+
+                tx.commit();
+                break;
+
+            default:
+                System.out.println("Invalid Choice");
+        }
+
+        session.close();
+        sf.close();
+    }
+}
